@@ -422,3 +422,582 @@ Model Architecture (ASCII) Data Distribution Failure Handling Advantage Limitati
 4. Peer-to-Peer Replication [Node A] <==> [Node B] <==> [Node C] Data distributed across ring/peers via consistent hashing & RF. Any single node outage is handled by remaining peers. No single point of failure; high write availability. Eventual consistency trade-offs & tuning overhead. Global/multi-DC high-availability writes.
 5. Sharding + Replication [Router] -> [Shard 1: P/S/S] & [Shard 2: P/S/S] Horizontally sharded, with each shard replicated. Node failure fails over within its shard replica set. Combines horizontal scale with high availability. Highest operational and infrastructure overhead. Large-scale production cloud systems.
 labshheet3
+1. Student Activity Tracking System
+db.student_activities.insertMany([
+  {
+    _id: "STU101",
+    name: "Aarav Sharma",
+    department: "BCA",
+    enrolledCourses: ["NoSQL Databases", "Python Programming", "DSA"],
+    attendancePercentage: 88.5,
+    skills: ["Python", "MongoDB", "MySQL"],
+    recentActivities: [
+      { type: "lab_submission", title: "Lab Sheet 2", date: ISODate("2026-11-20T10:30:00Z"), points: 10 },
+      { type: "workshop", title: "Cloud & Containers", date: ISODate("2026-11-28T14:00:00Z"), points: 15 }
+    ]
+  },
+  {
+    _id: "STU102",
+    name: "Priya Verma",
+    department: "BCA",
+    enrolledCourses: ["NoSQL Databases", "Java"],
+    attendancePercentage: 72.0,
+    skills: ["Java", "C++"],
+    recentActivities: [
+      { type: "quiz", title: "MongoDB Basics Quiz", date: ISODate("2026-12-01T09:00:00Z"), points: 8 }
+    ]
+  }
+]);
+
+// Queries
+// 1. Students with attendance >= 80% who know MongoDB
+db.student_activities.find({
+  attendancePercentage: { $gte: 80 },
+  skills: "MongoDB"
+});
+
+// 2. Students who participated in a workshop after Nov 15, 2026
+db.student_activities.find({
+  recentActivities: {
+    $elemMatch: {
+      type: "workshop",
+      date: { $gt: ISODate("2026-11-15T00:00:00Z") }
+    }
+  }
+});
+
+// 3. Students with at least 2 recent activities
+db.student_activities.find({ "recentActivities.1": { $exists: true } });
+2. Event Logging System
+db.event_logs.insertMany([
+  { userId: "u1", eventType: "failed-login", ip: "192.168.1.10", timestamp: ISODate("2026-12-08T08:01:00Z") },
+  { userId: "u1", eventType: "failed-login", ip: "192.168.1.10", timestamp: ISODate("2026-12-08T08:02:00Z") },
+  { userId: "u1", eventType: "failed-login", ip: "192.168.1.10", timestamp: ISODate("2026-12-08T08:03:00Z") },
+  { userId: "u1", eventType: "login", ip: "192.168.1.10", timestamp: ISODate("2026-12-08T08:05:00Z") },
+  { userId: "u2", eventType: "file-upload", fileName: "report.pdf", timestamp: ISODate("2026-12-08T08:10:00Z") },
+  { userId: "u2", eventType: "password-change", timestamp: ISODate("2026-12-08T08:15:00Z") },
+  { userId: "u2", eventType: "logout", timestamp: ISODate("2026-12-08T08:30:00Z") }
+]);
+
+// Queries
+// 1. Users with 3 or more failed-login attempts
+db.event_logs.aggregate([
+  { $match: { eventType: "failed-login" } },
+  { $group: { _id: "$userId", failedCount: { $sum: 1 }, lastAttempt: { $max: "$timestamp" } } },
+  { $match: { failedCount: { $gte: 3 } } },
+  { $sort: { failedCount: -1 } }
+]);
+
+// 2. Most frequently occurring event types overall
+db.event_logs.aggregate([
+  { $group: { _id: "$eventType", count: { $sum: 1 } } },
+  { $sort: { count: -1 } }
+]);
+3. Mini Blogging Platform
+db.blogs.insertMany([
+  {
+    title: "Getting Started with MongoDB Aggregation",
+    author: { id: "a1", name: "Rohan Mehta" },
+    category: "Databases",
+    tags: ["mongodb", "nosql", "aggregation"],
+    published: true,
+    publishedAt: ISODate("2026-11-10T12:00:00Z"),
+    comments: [
+      { user: "Ananya", text: "Super clear pipeline examples!", createdAt: ISODate("2026-11-11T09:00:00Z") }
+    ]
+  },
+  {
+    title: "Python Scripts for Data Cleaning",
+    author: { id: "a2", name: "Neha Gupta" },
+    category: "Programming",
+    tags: ["python", "data", "automation"],
+    published: true,
+    publishedAt: ISODate("2026-11-18T15:30:00Z"),
+    comments: []
+  }
+]);
+
+// Queries
+// 1. Blogs in "Databases" matching ANY of the given tags
+db.blogs.find({
+  category: "Databases",
+  tags: { $in: ["mongodb", "sql"] }
+});
+
+// 2. Published blogs containing ALL specified tags
+db.blogs.find({
+  published: true,
+  tags: { $all: ["mongodb", "nosql"] }
+});
+
+// 3. Blogs in either "Databases" or "Programming" with tag "python" or "aggregation"
+db.blogs.find({
+  category: { $in: ["Databases", "Programming"] },
+  tags: { $in: ["python", "aggregation"] }
+});
+4. Flexible Product Catalog
+db.products.insertMany([
+  {
+    sku: "LAP-101",
+    name: "AeroBook Pro 14",
+    category: "laptop",
+    price: 74999,
+    specs: { processor: "Ryzen 7", ramGB: 16, storageGB: 512, displayInch: 14 }
+  },
+  {
+    sku: "MOB-202",
+    name: "PulsePhone 5G",
+    category: "mobile",
+    price: 24999,
+    specs: { chipset: "Dimensity 7300", ramGB: 8, batteryMah: 5500, refreshRateHz: 120 }
+  },
+  {
+    sku: "CAM-303",
+    name: "Lumina Mirrorless Z5",
+    category: "camera",
+    price: 89990,
+    specs: { sensor: "Full Frame CMOS", megapixels: 24.5, mount: "Z-Mount", video4K60: true }
+  }
+]);
+
+// Queries
+// 1. Laptops with at least 16 GB RAM and screen size <= 15 inches
+db.products.find({
+  category: "laptop",
+  "specs.ramGB": { $gte: 16 },
+  "specs.displayInch": { $lte: 15 }
+});
+
+// 2. Mobiles with battery >= 5000 mAh
+db.products.find({
+  category: "mobile",
+  "specs.batteryMah": { $gte: 5000 }
+});
+
+// 3. Cameras supporting 4K60 video and >= 24 MP
+db.products.find({
+  category: "camera",
+  "specs.video4K60": true,
+  "specs.megapixels": { $gte: 24 }
+});
+5. E-Commerce Order Management System
+db.customers.insertMany([
+  { _id: "CUST01", name: "Vikram Singh", email: "vikram@example.com", city: "Roorkee" },
+  { _id: "CUST02", name: "Kavita Nair", email: "kavita@example.com", city: "Dehradun" }
+]);
+
+db.store_products.insertMany([
+  { _id: "P01", name: "Mechanical Keyboard", unitPrice: 3200 },
+  { _id: "P02", name: "Wireless Mouse", unitPrice: 1200 },
+  { _id: "P03", name: "USB-C Hub", unitPrice: 1800 }
+]);
+
+db.orders.insertMany([
+  {
+    _id: "ORD1001",
+    customerId: "CUST01",
+    orderDate: ISODate("2026-11-25T11:00:00Z"),
+    status: "Delivered",
+    items: [
+      { productId: "P01", name: "Mechanical Keyboard", quantity: 1, unitPrice: 3200 },
+      { productId: "P02", name: "Wireless Mouse", quantity: 2, unitPrice: 1200 }
+    ]
+  },
+  {
+    _id: "ORD1002",
+    customerId: "CUST01",
+    orderDate: ISODate("2026-12-03T16:20:00Z"),
+    status: "Shipped",
+    items: [
+      { productId: "P03", name: "USB-C Hub", quantity: 1, unitPrice: 1800 }
+    ]
+  }
+]);
+
+// Queries
+// 1. Complete purchase history for CUST01 with calculated total per order
+db.orders.aggregate([
+  { $match: { customerId: "CUST01" } },
+  {
+    $addFields: {
+      orderTotal: {
+        $sum: {
+          $map: {
+            input: "$items",
+            as: "item",
+            in: { $multiply: ["$$item.quantity", "$$item.unitPrice"] }
+          }
+        }
+      }
+    }
+  },
+  { $sort: { orderDate: -1 } }
+]);
+
+// 2. Total lifetime spend across all orders for CUST01
+db.orders.aggregate([
+  { $match: { customerId: "CUST01" } },
+  { $unwind: "$items" },
+  {
+    $group: {
+      _id: "$customerId",
+      totalSpent: { $sum: { $multiply: ["$items.quantity", "$items.unitPrice"] } },
+      totalItemsBought: { $sum: "$items.quantity" }
+    }
+  }
+]);
+6. Website Analytics System
+db.page_views.insertMany([
+  { page: "/home", userId: "u10", device: "mobile", browser: "Chrome", location: "Delhi", timestamp: ISODate("2026-12-08T07:00:00Z") },
+  { page: "/home", userId: "u11", device: "desktop", browser: "Edge", location: "Muzaffarnagar", timestamp: ISODate("2026-12-08T07:05:00Z") },
+  { page: "/courses", userId: "u10", device: "mobile", browser: "Chrome", location: "Delhi", timestamp: ISODate("2026-12-08T07:07:00Z") },
+  { page: "/courses", userId: "u12", device: "mobile", browser: "Safari", location: "Roorkee", timestamp: ISODate("2026-12-08T07:12:00Z") },
+  { page: "/home", userId: "u13", device: "tablet", browser: "Chrome", location: "Noida", timestamp: ISODate("2026-12-08T07:15:00Z") }
+]);
+
+// Queries
+// 1. Most visited pages
+db.page_views.aggregate([
+  { $group: { _id: "$page", visits: { $sum: 1 }, uniqueUsers: { $addToSet: "$userId" } } },
+  { $project: { visits: 1, uniqueUserCount: { $size: "$uniqueUsers" } } },
+  { $sort: { visits: -1 } }
+]);
+
+// 2. Commonly used devices
+db.page_views.aggregate([
+  { $group: { _id: "$device", count: { $sum: 1 } } },
+  { $sort: { count: -1 } }
+]);
+7. Content Management System (CMS)
+db.articles.insertMany([
+  {
+    title: "Indexing Strategies in MongoDB",
+    author: "Siddharth Rao",
+    category: "Backend",
+    tags: ["indexing", "performance", "mongodb"],
+    status: "published",
+    updatedAt: ISODate("2026-12-02T10:00:00Z")
+  },
+  {
+    title: "Draft: Sharding Cluster Checklist",
+    author: "Siddharth Rao",
+    category: "Architecture",
+    tags: ["sharding", "scaling"],
+    status: "draft",
+    updatedAt: ISODate("2026-12-07T18:45:00Z")
+  }
+]);
+
+// Queries
+// 1. Published articles in "Backend" with tag "mongodb"
+db.articles.find({
+  status: "published",
+  category: "Backend",
+  tags: "mongodb"
+});
+
+// 2. Unpublished articles (draft or pending_review) by a specific author
+db.articles.find({
+  author: "Siddharth Rao",
+  status: { $in: ["draft", "pending_review"] }
+});
+8. Shopping Cart System (Embedded Documents)
+db.carts.insertOne({
+  _id: "CART_U01",
+  userId: "U01",
+  updatedAt: ISODate("2026-12-08T09:00:00Z"),
+  items: [
+    { productId: "P01", name: "Mechanical Keyboard", price: 3200, qty: 1 },
+    { productId: "P02", name: "Wireless Mouse", price: 1200, qty: 1 }
+  ]
+});
+
+// 1. Add a product (or increment quantity if already present)
+db.carts.updateOne(
+  { _id: "CART_U01", "items.productId": { $ne: "P03" } },
+  {
+    $push: { items: { productId: "P03", name: "USB-C Hub", price: 1800, qty: 1 } },
+    $set: { updatedAt: new Date() }
+  }
+);
+
+// 2. Change quantity of an existing item
+db.carts.updateOne(
+  { _id: "CART_U01", "items.productId": "P02" },
+  { $set: { "items.$.qty": 3, updatedAt: new Date() } }
+);
+
+// 3. Remove a product from the cart
+db.carts.updateOne(
+  { _id: "CART_U01" },
+  { $pull: { items: { productId: "P03" } }, $set: { updatedAt: new Date() } }
+);
+
+// 4. Calculate total cart value
+db.carts.aggregate([
+  { $match: { _id: "CART_U01" } },
+  { $unwind: "$items" },
+  {
+    $group: {
+      _id: "$_id",
+      cartTotal: { $sum: { $multiply: ["$items.price", "$items.qty"] } },
+      totalUnits: { $sum: "$items.qty" }
+    }
+  }
+]);
+9. Product Review and Rating System
+db.reviews.insertMany([
+  { productId: "P01", userId: "U01", rating: 5, comment: "Great tactile feel", createdAt: ISODate("2026-11-28T10:00:00Z") },
+  { productId: "P01", userId: "U04", rating: 4, comment: "Solid build quality", createdAt: ISODate("2026-11-30T12:00:00Z") },
+  { productId: "P02", userId: "U02", rating: 3, comment: "Decent for daily use", createdAt: ISODate("2026-12-01T14:00:00Z") }
+]);
+
+// Aggregation: average rating and review count per product
+db.reviews.aggregate([
+  {
+    $group: {
+      _id: "$productId",
+      averageRating: { $avg: "$rating" },
+      reviewCount: { $sum: 1 }
+    }
+  },
+  {
+    $project: {
+      averageRating: { $round: ["$averageRating", 2] },
+      reviewCount: 1
+    }
+  },
+  { $sort: { averageRating: -1 } }
+]);
+10. Inventory Monitoring System
+db.inventory.insertMany([
+  {
+    productId: "INV-01",
+    productName: "Thermal Paste 10g",
+    stock: 8,
+    minStockLevel: 15,
+    supplier: { name: "Apex Hardware Supply", contact: "supply@apexhw.in" },
+    lastRestockedAt: ISODate("2026-10-15T00:00:00Z")
+  },
+  {
+    productId: "INV-02",
+    productName: "Cat6 Ethernet Cable (5m)",
+    stock: 45,
+    minStockLevel: 20,
+    supplier: { name: "NetLink Distributors", contact: "orders@netlink.in" },
+    lastRestockedAt: ISODate("2026-11-20T00:00:00Z")
+  }
+]);
+
+// Queries
+// 1. Products where current stock is at or below minimum stock level
+db.inventory.find({
+  $expr: { $lte: ["$stock", "$minStockLevel"] }
+});
+
+// 2. Products critically low (< 50% of minimum stock level)
+db.inventory.find({
+  $expr: { $lt: ["$stock", { $multiply: ["$minStockLevel", 0.5] }] }
+});
+11. Bank Wallet Transfer System (MongoDB Transactions)
+Requires a replica set or mongos deployment.
+const session = client.startSession();
+
+try {
+  session.withTransaction(() => {
+    const wallets = client.db("wallet_db").collection("wallets");
+    const txns = client.db("wallet_db").collection("wallet_transactions");
+
+    const senderId = "WALLET_A";
+    const receiverId = "WALLET_B";
+    const amount = 1500;
+
+    // 1. Deduct from sender only if balance >= amount
+    const debitResult = wallets.updateOne(
+      { _id: senderId, balance: { $gte: amount } },
+      { $inc: { balance: -amount }, $set: { updatedAt: new Date() } },
+      { session }
+    );
+
+    if (debitResult.modifiedCount === 0) {
+      throw new Error("Insufficient balance or sender wallet not found");
+    }
+
+    // 2. Credit receiver
+    const creditResult = wallets.updateOne(
+      { _id: receiverId },
+      { $inc: { balance: amount }, $set: { updatedAt: new Date() } },
+      { session }
+    );
+
+    if (creditResult.matchedCount === 0) {
+      throw new Error("Receiver wallet not found");
+    }
+
+    // 3. Record ledger entry
+    txns.insertOne(
+      {
+        from: senderId,
+        to: receiverId,
+        amount,
+        status: "COMPLETED",
+        timestamp: new Date()
+      },
+      { session }
+    );
+  });
+} finally {
+  session.endSession();
+}
+
+12. User Notification System
+db.notifications.insertMany([
+  {
+    _id: "N1",
+    userId: "U01",
+    category: "order_update",
+    message: "Order #ORD1002 has been shipped.",
+    isRead: false,
+    createdAt: ISODate("2026-12-08T06:30:00Z")
+  },
+  {
+    _id: "N2",
+    userId: "U01",
+    category: "message",
+    message: "You received a new direct message from Mentor.",
+    isRead: false,
+    createdAt: ISODate("2026-12-08T08:15:00Z")
+  },
+  {
+    _id: "N3",
+    userId: "U01",
+    category: "system_alert",
+    message: "Scheduled maintenance tonight at 02:00 IST.",
+    isRead: true,
+    createdAt: ISODate("2026-12-05T12:00:00Z")
+  }
+]);
+
+// 1. Retrieve all unread notifications for U01 (newest first)
+db.notifications.find({ userId: "U01", isRead: false }).sort({ createdAt: -1 });
+
+// 2. Mark a specific notification as read after viewing
+db.notifications.updateOne(
+  { _id: "N1", userId: "U01" },
+  { $set: { isRead: true, readAt: new Date() } }
+);
+
+// 3. Mark all unread notifications for U01 as read
+db.notifications.updateMany(
+  { userId: "U01", isRead: false },
+  { $set: { isRead: true, readAt: new Date() } }
+);
+13. Course Learning Platform
+db.enrollments.insertMany([
+  {
+    studentId: "STU101",
+    studentName: "Aarav Sharma",
+    courseId: "CRS-NOSQL",
+    courseTitle: "NoSQL Databases",
+    instructor: "Dr. Meera Joshi",
+    progressPercent: 100,
+    completed: true,
+    modules: [
+      { moduleId: "M1", title: "Document Model", completed: true },
+      { moduleId: "M2", title: "Aggregation & Transactions", completed: true }
+    ]
+  },
+  {
+    studentId: "STU102",
+    studentName: "Priya Verma",
+    courseId: "CRS-NOSQL",
+    courseTitle: "NoSQL Databases",
+    instructor: "Dr. Meera Joshi",
+    progressPercent: 50,
+    completed: false,
+    modules: [
+      { moduleId: "M1", title: "Document Model", completed: true },
+      { moduleId: "M2", title: "Aggregation & Transactions", completed: false }
+    ]
+  }
+]);
+
+// Queries
+// 1. Students who completed the course
+db.enrollments.find({ courseId: "CRS-NOSQL", completed: true });
+
+// 2. Students in progress with progress between 40% and 90%
+db.enrollments.find({
+  courseId: "CRS-NOSQL",
+  progressPercent: { $gte: 40, $lt: 100 }
+}).sort({ progressPercent: -1 });
+14. Real-Time Order Tracking System
+db.order_tracking.insertOne({
+  orderId: "ORD5001",
+  currentStatus: "Shipped",
+  updatedAt: ISODate("2026-12-08T07:45:00Z"),
+  history: [
+    { status: "Placed", location: "Roorkee Hub", timestamp: ISODate("2026-12-06T10:00:00Z") },
+    { status: "Confirmed", location: "Roorkee Hub", timestamp: ISODate("2026-12-06T10:15:00Z") },
+    { status: "Shipped", location: "Saharanpur Transit", timestamp: ISODate("2026-12-08T07:45:00Z") }
+  ]
+});
+
+// 1. Retrieve current status and full history for an order
+db.order_tracking.findOne(
+  { orderId: "ORD5001" },
+  { orderId: 1, currentStatus: 1, updatedAt: 1, history: 1 }
+);
+
+// 2. Advance order to next stage ("Delivered") and append to history
+const now = new Date();
+db.order_tracking.updateOne(
+  { orderId: "ORD5001" },
+  {
+    $set: { currentStatus: "Delivered", updatedAt: now },
+    $push: { history: { status: "Delivered", location: "Customer Address", timestamp: now } }
+  }
+);
+15.Flexible News Database
+db.news_articles.insertMany([
+  {
+    headline: "New Metro Line Trial Begins",
+    category: "Infrastructure",
+    tags: ["metro", "transit"],
+    location: { city: "Delhi", state: "Delhi" },
+    images: ["https://example.com/metro1.jpg"]
+  },
+  {
+    headline: "Monsoon Research Update Released",
+    author: "Karan Tiwari",
+    category: "Science",
+    sources: ["IMD", "Press Release"]
+  },
+  {
+    headline: "Startup Funding Round Closed",
+    author: "Ankita Sen",
+    tags: ["startups", "funding"],
+    location: { city: "Bengaluru", state: "Karnataka" },
+    publishedAt: ISODate("2026-12-07T11:00:00Z")
+  }
+]);
+
+// Queries despite varying schemas
+// 1. Articles with tag "metro" OR in category "Science"
+db.news_articles.find({
+  $or: [
+    { tags: "metro" },
+    { category: "Science" }
+  ]
+});
+
+// 2. Articles that actually contain an "author" field and have at least one image
+db.news_articles.find({
+  author: { $exists: true, $ne: null },
+  "images.0": { $exists: true }
+});
+
+// 3. Articles from Bengaluru regardless of whether other docs omit "location"
+db.news_articles.find({
+  "location.city": "Bengaluru"
+});
